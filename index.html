@@ -55,7 +55,12 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .name{font-size:22px;font-weight:800;margin:10px 0 0;line-height:1.2}
 .handle{color:var(--mute);font-size:15px}
 .badge{width:22px;height:22px;margin-left:4px;vertical-align:-4px;user-select:none;-webkit-tap-highlight-color:transparent}
-.bio{margin:10px 0 0;font-size:15px}
+.biorow{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-top:10px}
+.bio{margin:0;font-size:15px}
+.lang{display:flex;flex:none;border:1px solid var(--line);border-radius:999px;padding:3px}
+.lang button{border:0;background:transparent;border-radius:999px;padding:6px 13px;min-height:36px;font-weight:700;font-size:13px;color:var(--mute)}
+.lang button:hover{color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
 <div class="rails" aria-hidden="true"><div></div></div>
 <header>
@@ -74,7 +79,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     </div>
     <p class="name" id="pname"></p>
     <div class="handle" id="phandle"></div>
-    <p class="bio" id="pbio"></p>
+    <div class="biorow"><p class="bio" id="pbio"></p><div class="lang" role="group" aria-label="Jazyk / Language"><button data-l="cs" aria-pressed="false">CZ</button><button data-l="en" aria-pressed="false">EN</button></div></div>
   </div>
 </header>
 
@@ -160,10 +165,60 @@ const K = window.KONFIG, PROFIL = K.profil, HLAVNI_HRACI = K.hlavniHraci;
 let SBIRKA = [], WISHLIST = [], PRODEJ = [], STAV = "nacitam";
 
 const $ = s => document.querySelector(s);
+
+/* ---- jazyky ---- */
+const T = {
+  cs: {
+    tabs:["Moje sbírka","Wishlist","Prodávám"], all:"Vše", others:"Ostatní",
+    noteSbirka:"Galerie obsahuje všechny karty Martina Brodeura a Pavla Bureho v mé sbírce. V ostatních pak najdete pouze vybrané.",
+    noteWish:"Chybí mi spousta karet, ale tyto sháním prioritně. Máš některou? Ozvi se mi přes jeden z kontaktů vpravo nahoře.",
+    emptyWish:"V tuto chvíli nemám na wishlistu žádné karty.",
+    noteSale:"V případě zájmu o některou z karet se mi ozvi přes jeden z kontaktů vpravo nahoře.",
+    emptySale:"V tuto chvíli neprodávám žádné karty.",
+    empty:"Zatím tu nic není.", loading:"Načítám karty…", error:"Karty se nepodařilo načíst. Zkus stránku obnovit.",
+    copy:"Kopírovat", copied:"Zkopírováno", copyFail:"Označ a zkopíruj",
+    cards:n => n + (n===1 ? " karta" : n>=2 && n<=4 ? " karty" : " karet"),
+    verified:"Ověřený účet", close:"Zavřít", zoom:"Zvětšená karta", sections:"Sekce",
+    typ:t => t, stav:s => s
+  },
+  en: {
+    tabs:["Collection","Wishlist","For sale"], all:"All", others:"Others",
+    noteSbirka:"The gallery shows every Martin Brodeur and Pavel Bure card in my collection. Others shows only selected cards.",
+    noteWish:"I'm missing plenty of cards, but these are my top priority. Have one? Reach out via one of the contacts at the top right.",
+    emptyWish:"There are no cards on my wishlist right now.",
+    noteSale:"Interested in any of these cards? Reach out via one of the contacts at the top right.",
+    emptySale:"I'm not selling any cards right now.",
+    empty:"Nothing here yet.", loading:"Loading cards…", error:"Cards could not be loaded. Please refresh the page.",
+    copy:"Copy", copied:"Copied", copyFail:"Select and copy",
+    cards:n => n + (n===1 ? " card" : " cards"),
+    verified:"Verified account", close:"Close", zoom:"Enlarged card", sections:"Sections",
+    bio:"I collect hockey cards from the '90s and the turn of the millennium. Mostly nostalgia, never mind the value.",
+    typ:t => ({ "základní":"Base", "zakladni":"Base" })[String(t).trim().toLowerCase()] || t,
+    stav:s => ({ "rezervováno":"reserved" })[s] || s
+  }
+};
+let LANG = "cs";
+try { LANG = localStorage.getItem("lang") || (/^(cs|sk)/i.test(navigator.language || "") ? "cs" : "en"); } catch { LANG = /^(cs|sk)/i.test(navigator.language || "") ? "cs" : "en"; }
+if (!T[LANG]) LANG = "cs";
+const t = () => T[LANG];
+function jazyk(){
+  document.documentElement.lang = LANG;
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l===LANG));
+  document.querySelectorAll(".tab").forEach((b,i) => b.textContent = t().tabs[i]);
+  document.querySelector(".tabs").setAttribute("aria-label", t().sections);
+  $("#pbio").textContent = LANG==="en" ? (PROFIL.popisEn || t().bio) : PROFIL.popis;
+  $("#mailcopy").textContent = t().copy;
+  $("#lbx").setAttribute("aria-label", t().close); $("#lb").setAttribute("aria-label", t().zoom);
+  const b = document.querySelector(".badge"); if (b) b.setAttribute("aria-label", t().verified);
+}
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => {
+  LANG = b.dataset.l; try { localStorage.setItem("lang", LANG); } catch {}
+  jazyk(); if (typeof show === "function") show();
+}));
 const ALL = [];   // karty k zobrazení v lightboxu
 const src = k => k.foto ? esc(k.foto) : ph(k);
 const reg = k => { ALL.push(k); return ALL.length - 1; };
-const caption = k => [k.hrac, k.rok, k.set, k.typ, k.cena].filter(Boolean).join(" · ");
+const caption = k => [k.hrac, k.rok, k.set, t().typ(k.typ), k.cena].filter(Boolean).join(" · ");
 
 /* ---- profil ---- */
 $("#pname").textContent = PROFIL.jmeno;
@@ -172,7 +227,6 @@ if (PROFIL.overeny) $("#pname").insertAdjacentHTML("beforeend", `<svg class="bad
 { let n = 0, t; const b = document.querySelector(".badge");
   b && b.addEventListener("click", () => { clearTimeout(t); t = setTimeout(() => n = 0, 2000); if (++n >= 10){ n = 0; location.href = "admin.html"; } }); }
 $("#phandle").textContent = PROFIL.handle;
-$("#pbio").textContent = PROFIL.popis;
 $("#s-x").href = PROFIL.xOdkaz;
 $("#s-fb").href = PROFIL.fbOdkaz;
 $("#s-mail").addEventListener("click", () => {
@@ -185,9 +239,9 @@ document.addEventListener("click", e => {
   if (!$("#mailbox").hidden && !e.target.closest(".socw")) { $("#mailbox").hidden = true; $("#s-mail").setAttribute("aria-expanded", false); }
 });
 $("#mailcopy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText($("#mailtxt").textContent); $("#mailcopy").textContent = "Zkopírováno"; }
-  catch { $("#mailcopy").textContent = "Označ a zkopíruj"; }
-  setTimeout(() => $("#mailcopy").textContent = "Kopírovat", 2000);
+  try { await navigator.clipboard.writeText($("#mailtxt").textContent); $("#mailcopy").textContent = t().copied; }
+  catch { $("#mailcopy").textContent = t().copyFail; }
+  setTimeout(() => $("#mailcopy").textContent = t().copy, 2000);
 });
 $("#ava").innerHTML = PROFIL.avatar ? `<img src="${esc(PROFIL.avatar)}" alt="">` : esc(PROFIL.jmeno.replace(/[^A-Za-zÀ-ž ]/g,"").split(" ").slice(0,2).map(w=>w[0]).join(""));
 
@@ -195,7 +249,7 @@ $("#ava").innerHTML = PROFIL.avatar ? `<img src="${esc(PROFIL.avatar)}" alt="">`
 let filtr = "vse";
 function sbirka(){
   ALL.length = 0;
-  const f = [["vse","Vše"], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni","Ostatní"]];
+  const f = [["vse",t().all], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni",t().others]];
   const list = SBIRKA.filter(k =>
     filtr==="vse" ? true : filtr==="ostatni" ? !HLAVNI_HRACI.includes(k.hrac) : k.hrac===filtr
   ).sort(byYearSet);
@@ -204,19 +258,19 @@ function sbirka(){
     const vRoce = list.filter(k=>k.rok===r);
     const sety = [...new Set(vRoce.map(k=>k.set))];
     return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(s)}</h3><div class="grid">` +
-      vRoce.filter(k=>k.set===s).map(k => `<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(k.typ)}</span></button>`).join("") +
+      vRoce.filter(k=>k.set===s).map(k => `<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(t().typ(k.typ))}</span></button>`).join("") +
       `</div>`).join("");
   }).join("");
-  const karet = n => n + (n===1 ? " karta" : n>=2 && n<=4 ? " karty" : " karet");
+  const karet = t().cards;
   const chip = ([v,l]) => {
     const hrac = HLAVNI_HRACI.includes(v);
     const n = hrac ? SBIRKA.filter(k=>k.hrac===v).length : 0;
     return `<button class="chip${hrac?" hr":""}" data-f="${esc(v)}" aria-pressed="${filtr===v}"><span class="cn">${esc(l)}</span>${hrac?`<i class="cnt" title="${karet(n)}">${n}x</i>`:""}</button>`;
   };
   return `<div class="sub" style="--n:${f.length}">${f.map(chip).join("")}</div>
-    <p class="note">Galerie obsahuje všechny karty Martina Brodeura a Pavla Bureho v mé sbírce. V ostatních pak najdete pouze vybrané.</p>
+    <p class="note">${esc(t().noteSbirka)}</p>
     
-    ${body || `<p class="empty">Zatím tu nic není.</p>`}`;
+    ${body || `<p class="empty">${esc(t().empty)}</p>`}`;
 }
 
 /* ---- Wishlist ---- */
@@ -224,24 +278,24 @@ const kratkyRok = r => String(r).replace(/^\d\d(\d\d)-(?:\d\d)?(\d\d)$/, "$1-$2"
 function wishlist(){
   ALL.length = 0;
   const list = [...WISHLIST].sort(byYearSet);
-  return (list.length ? `<p class="note" style="margin-top:0">Chybí mi spousta karet, ale tyto sháním prioritně. Máš některou? Ozvi se mi přes jeden z kontaktů vpravo nahoře.</p>` : "") + `
+  return (list.length ? `<p class="note" style="margin-top:0">${esc(t().noteWish)}</p>` : "") + `
     <div class="grid" style="margin-top:22px">${list.map(k=>`<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
-      <span class="meta"><span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m">${esc(k.rok)}</span><span class="m one" title="${esc(k.set)}">${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`).join("") || `<p class="empty big">V tuto chvíli nemám na wishlistu žádné karty.</p>`}</div>`;
+      <span class="meta"><span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m">${esc(k.rok)}</span><span class="m one" title="${esc(k.set)}">${esc(k.set)}</span><span class="one" title="${esc(t().typ(k.typ))}">${esc(t().typ(k.typ))}</span></span></button>`).join("") || `<p class="empty big">${esc(t().emptyWish)}</p>`}</div>`;
 }
 
 /* ---- Prodávám ---- */
 function prodej(){
   ALL.length = 0;
   const list = [...PRODEJ].sort(byYearSet);
-  const box = list.length ? `<p class="note" style="margin-top:0">V případě zájmu o některou z karet se mi ozvi přes jeden z kontaktů vpravo nahoře.</p>` : "";
+  const box = list.length ? `<p class="note" style="margin-top:0">${esc(t().noteSale)}</p>` : "";
   return `${box}
     
     <div class="grid" style="margin-top:22px">${list.map(k=>{
       const sold = k.stav==="prodáno";
       return `<button class="c${sold?" sold":""}${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
-      <span class="meta"><span><span class="price">${esc(k.cena)}</span>${k.stav?`<span class="tag${sold?" sold":""}">${esc(k.stav)}</span>`:""}</span>
-      <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(k.rok+" "+k.set)}">${esc(k.rok)} · ${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`;
-    }).join("") || `<p class="empty big">V tuto chvíli neprodávám žádné karty.</p>`}</div>`;
+      <span class="meta"><span><span class="price">${esc(k.cena)}</span>${k.stav?`<span class="tag${sold?" sold":""}">${esc(t().stav(k.stav))}</span>`:""}</span>
+      <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(k.rok+" "+k.set)}">${esc(k.rok)} · ${esc(k.set)}</span><span class="one" title="${esc(t().typ(k.typ))}">${esc(t().typ(k.typ))}</span></span></button>`;
+    }).join("") || `<p class="empty big">${esc(t().emptySale)}</p>`}</div>`;
 }
 
 /* ---- přepínání ---- */
@@ -249,13 +303,14 @@ const VIEWS = { sbirka, wishlist, prodej };
 function show(){
   const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "sbirka";
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v===v));
-  $("#main").innerHTML = STAV==="nacitam" ? `<p class="empty">Načítám karty…</p>`
-    : STAV==="chyba" ? `<p class="empty">Karty se nepodařilo načíst. Zkus stránku obnovit.</p>` : VIEWS[v]();
+  $("#main").innerHTML = STAV==="nacitam" ? `<p class="empty">${esc(t().loading)}</p>`
+    : STAV==="chyba" ? `<p class="empty">${esc(t().error)}</p>` : VIEWS[v]();
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   if (location.hash === "#"+t.dataset.v) show(); else location.hash = t.dataset.v;
 }));
 addEventListener("hashchange", show);
+jazyk();
 
 // záloha: pozná kartu na šířku i podle načtené fotky
 $("#main").addEventListener("load", e => {

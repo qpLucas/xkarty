@@ -34,9 +34,11 @@ window.Data = (() => {
 
   // DB používá sloupec "sada" (slovo "set" je v SQL vyhrazené)
   const fromRow = r => ({ id:r.id, sekce:r.sekce, hrac:r.hrac||"", rok:r.rok||"", set:r.sada||"", typ:r.typ||"",
-    cena:r.cena||"", stav:r.stav||"", foto: /^https:\/\//.test(r.foto||"") ? r.foto : "", foto_cesta:r.foto_cesta||"", wide: /-w\.jpg$/.test(r.foto_cesta||"") });
+    cena:r.cena||"", stav:r.stav||"", foto: /^https:\/\//.test(r.foto||"") ? r.foto : "", foto_cesta:r.foto_cesta||"", wide: /-w\.jpg$/.test(r.foto_cesta||""),
+    poradi: typeof r.poradi === "number" ? r.poradi : null });
   const toRow = k => ({ sekce:k.sekce, hrac:k.hrac, rok:k.rok, sada:k.set, typ:k.typ,
-    cena:k.cena||null, stav:k.stav||null, foto:k.foto||null, foto_cesta:k.foto_cesta||null });
+    cena:k.cena||null, stav:k.stav||null, foto:k.foto||null, foto_cesta:k.foto_cesta||null, poradi:k.poradi ?? null });
+  const bezPoradi = e => (e && /poradi/.test(e.message||"")) ? new Error("V databázi chybí sloupec pro pořadí karet. Spusť v Supabase SQL příkaz z návodu (alter table … poradi).") : e;
 
   // zmenší fotku na max. 1400 px a uloží jako JPEG – šetří místo i data návštěvníků
   async function zmensit(file, max = 1400){
@@ -81,9 +83,17 @@ window.Data = (() => {
       }
       const q = k.id ? sb.from("karty").update(toRow(k)).eq("id", k.id) : sb.from("karty").insert(toRow(k));
       const { data, error } = await q.select().single();
-      if (error){ if (file) await smazatFoto(k.foto_cesta); throw error; }
+      if (error){ if (file) await smazatFoto(k.foto_cesta); throw bezPoradi(error); }
       if (file && old && old !== k.foto_cesta) await smazatFoto(old).catch(()=>{});
       return fromRow(data);
+    },
+    // uloží nové pořadí karet: [{id, poradi}]
+    async setPoradi(list){
+      if (!live){ for (const x of list) demo = demo.map(d => d.id===x.id ? {...d, poradi:x.poradi} : d); return; }
+      for (const x of list){
+        const { error } = await sb.from("karty").update({ poradi:x.poradi }).eq("id", x.id);
+        if (error) throw bezPoradi(error);
+      }
     },
     async remove(k){
       if (!live){ demo = demo.filter(d => d.id !== k.id); return; }
@@ -105,7 +115,9 @@ window.Data = (() => {
 
 /* Společné pomůcky */
 window.esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-window.byYearSet = (a,b) => a.rok.localeCompare(b.rok) || a.set.localeCompare(b.set,"cs") || a.hrac.localeCompare(b.hrac,"cs");
+// řazení: ročník → set → tvoje pořadí (z adminu) → jméno hráče
+const por = k => typeof k.poradi === "number" ? k.poradi : Infinity;
+window.byYearSet = (a,b) => a.rok.localeCompare(b.rok) || a.set.localeCompare(b.set,"cs") || (por(a) - por(b) || 0) || a.hrac.localeCompare(b.hrac,"cs");
 // zástupný obrázek karty, když chybí fotka
 window.ph = k => {
   const hues = [205,350,30,140,265,190,10,45];

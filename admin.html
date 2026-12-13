@@ -126,7 +126,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     .lhead h2{margin:0;flex:1}
     .search{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:16px;min-height:44px;width:min(100%,260px)}
     .search:focus{border-color:var(--acc);outline:none}
-    .yr{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--mute);margin:20px 0 6px}
+    .yr{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--ink);margin:22px 0 6px}
+    .yr span{color:var(--mute)}
+    .mvs{display:inline-flex;gap:4px;margin-right:4px}
+    .acts .mv{width:38px;padding:0;font-size:16px}
+    .acts .mv:disabled{opacity:.25;cursor:default}
     .row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
     .row img{width:52px;aspect-ratio:5/7;object-fit:cover;border-radius:5px;flex:none;background:var(--soft)}
     .row img.wide{width:73px;aspect-ratio:7/5}
@@ -213,23 +217,47 @@ function seznam(){
   const q = hledat.toLowerCase();
   const list = KARTY.filter(k => k.sekce===sekce && (!q || [k.hrac,k.rok,k.set,k.typ].join(" ").toLowerCase().includes(q))).sort(byYearSet);
   if (!list.length){ $("#rows").innerHTML = `<p class="empty">${q ? "Nic nenalezeno." : "Zatím tu nejsou žádné karty. Přidej první formulářem."}</p>`; return; }
-  let rok = null;
+  let skup = null;
   $("#rows").innerHTML = list.map(k => {
-    const h = k.rok !== rok ? `<div class="yr">${esc(rok = k.rok)}</div>` : "";
+    const g = skupina(k);
+    const h = g.key !== skup ? `<div class="yr">${esc(k.rok)} <span>· ${esc(k.set)}</span></div>` : "";
+    skup = g.key;
+    const i = g.items.indexOf(k);
     const st = k.stav ? `<span class="st${k.stav==="prodáno"?" sold":""}">${esc(k.stav)}</span>` : "";
     return h + `<div class="row${upravuji && upravuji.id===k.id ? " editing":""}" data-id="${esc(k.id)}">
       <img class="${k.wide ? "wide" : ""}" src="${k.foto ? esc(k.foto) : ph(k)}" alt="" loading="lazy">
-      <div class="tx"><b>${esc(k.hrac)}</b><span>${esc(k.set)} · ${esc(k.typ)}${k.cena ? " · " + esc(k.cena) : ""}</span>${st}</div>
-      <div class="acts"><button class="ed">Upravit</button><button class="del">Smazat</button></div>
+      <div class="tx"><b>${esc(k.hrac)}</b><span>${esc(k.typ)}${k.cena ? " · " + esc(k.cena) : ""}</span>${st}</div>
+      <div class="acts">${g.items.length>1 ? `<span class="mvs"><button class="mv" data-d="-1" title="Posunout dřív" aria-label="Posunout dřív"${i<=0?" disabled":""}>↑</button><button class="mv" data-d="1" title="Posunout později" aria-label="Posunout později"${i>=g.items.length-1?" disabled":""}>↓</button></span>` : ""}<button class="ed">Upravit</button><button class="del">Smazat</button></div>
     </div>`;
   }).join("");
 }
 $("#q").addEventListener("input", e => { hledat = e.target.value; seznam(); });
 
+/* ---- pořadí karet (šipky) ---- */
+// skupina = stejná sekce + ročník + set; v ní si určuješ pořadí
+const klic = k => k.sekce + "|" + k.rok + "|" + k.set;
+function skupina(k){ const key = klic(k); return { key, items: KARTY.filter(x => klic(x)===key).sort(byYearSet) }; }
+async function posun(k, d){
+  const g = skupina(k).items, i = g.indexOf(k), j = i + d;
+  if (j < 0 || j >= g.length) return;
+  [g[i], g[j]] = [g[j], g[i]];
+  const zmeny = [];
+  g.forEach((x, n) => { if (x.poradi !== n){ x.poradi = n; zmeny.push({ id:x.id, poradi:n }); } });
+  seznam();
+  try { await Data.setPoradi(zmeny); }
+  catch(err){ msg($("#fmsg"), "Pořadí se nepodařilo uložit: " + chyba(err), "err"); nacist(); }
+}
+// nová karta (nebo karta přesunutá do jiného ročníku/setu) jde na konec své skupiny
+function naKonec(k){
+  const cisla = KARTY.filter(x => x.id !== k.id && klic(x)===klic(k) && typeof x.poradi === "number").map(x => x.poradi);
+  k.poradi = cisla.length ? Math.max(...cisla) + 1 : null;
+}
+
 /* ---- akce v seznamu ---- */
 $("#rows").addEventListener("click", async e => {
   const row = e.target.closest(".row"); if (!row) return;
   const k = KARTY.find(x => String(x.id) === row.dataset.id); if (!k) return;
+  const mv = e.target.closest(".mv"); if (mv){ posun(k, +mv.dataset.d); return; }
   if (e.target.closest(".ed")) upravit(k);
   if (e.target.closest(".del")){
     const b = e.target.closest(".del");
@@ -281,6 +309,7 @@ $("#form").addEventListener("submit", async e => {
   const k = { ...(upravuji || {}), sekce };
   for (const [p,s] of Object.entries(F)) k[p] = $(s).value.trim();
   k.rok = normRok(k.rok); k.cena = sekce==="prodej" ? normCena(k.cena) : ""; if (sekce!=="prodej") k.stav = "";
+  if (!upravuji || klic(upravuji) !== klic(k)) naKonec(k);
   const chybi = [["hrac","hráče"],["rok","ročník"],["set","set"],["typ","typ karty"]].filter(([p])=>!k[p]).map(([,n])=>n);
   if (sekce==="prodej" && !k.cena) chybi.push("cenu");
   if (chybi.length){ msg($("#fmsg"), "Vyplň ještě " + chybi.join(", ") + ".", "err"); return; }
