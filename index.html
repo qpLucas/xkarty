@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hokejové karty – sbírka, wishlist, prodej</title>
+<title>Martin Brodeur, Pavel Bure a další legendy na hokejových kartách</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="claude:search" content="Osobní web sběratele hokejových karet z 90. let a přelomu tisíciletí. Hlavička ve stylu profilu na X, pod ní tři záložky: Moje sbírka řazená podle sezón a setů, Wishlist a Prodávám s cenami a informacemi o dopravě. Kliknutím na kartu se fotka zvětší přes celou obrazovku.">
 <!-- náhled při sdílení na X / FB -->
 <meta name="description" content="Moje sbírka, wishlist a karty na prodej. Hokejové karty z devadesátek a přelomu tisíciletí.">
@@ -179,6 +182,7 @@ const T = {
     emptyWish:"V tuto chvíli nemám na wishlistu žádné karty.",
     noteSale:"V případě zájmu o některou z karet se mi ozvi přes jeden z kontaktů vpravo nahoře.",
     emptySale:"V tuto chvíli neprodávám žádné karty.",
+    title:"Martin Brodeur, Pavel Bure a další legendy na hokejových kartách",
     searchPh:"Hledej hráče v ostatních…", noMatch:"Kartu tohoto hráče tu nemám.",
     empty:"Zatím tu nic není.", loading:"Načítám karty…", error:"Karty se nepodařilo načíst. Zkus stránku obnovit.",
     copy:"Kopírovat", copied:"Zkopírováno", copyFail:"Označ a zkopíruj",
@@ -193,6 +197,7 @@ const T = {
     emptyWish:"There are no cards on my wishlist right now.",
     noteSale:"Interested in any of these cards? Reach out via one of the contacts at the top right.",
     emptySale:"I'm not selling any cards right now.",
+    title:"Martin Brodeur, Pavel Bure and other legends on hockey cards",
     searchPh:"Search players in others…", noMatch:"No cards of this player here.",
     empty:"Nothing here yet.", loading:"Loading cards…", error:"Cards could not be loaded. Please refresh the page.",
     copy:"Copy", copied:"Copied", copyFail:"Select and copy",
@@ -209,6 +214,7 @@ if (!T[LANG]) LANG = "cs";
 const t = () => T[LANG];
 function jazyk(){
   document.documentElement.lang = LANG;
+  document.title = t().title;
   document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", b.dataset.l===LANG));
   document.querySelectorAll(".tab").forEach((b,i) => b.textContent = t().tabs[i]);
   document.querySelector(".tabs").setAttribute("aria-label", t().sections);
@@ -224,7 +230,9 @@ document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click
 const ALL = [];   // karty k zobrazení v lightboxu
 const src = k => k.foto ? esc(k.foto) : ph(k);
 const reg = k => { ALL.push(k); return ALL.length - 1; };
-const caption = k => [k.hrac, k.rok, k.set, t().typ(k.typ), k.cena].filter(Boolean).join(" · ");
+const kratkyRok = r => String(r).replace(/^\d\d(\d\d)-(?:\d\d)?(\d\d)$/, "$1-$2");   // "1995-96" → "95-96"
+const sada = k => kratkyRok(k.rok) + " " + k.set;                                     // "95-96 Fleer Metal"
+const caption = k => [k.hrac, sada(k), t().typ(k.typ), k.cena].filter(Boolean).join(" · ");
 
 /* ---- profil ---- */
 $("#pname").textContent = PROFIL.jmeno;
@@ -266,7 +274,7 @@ function telo(list){
   return roky.map(r => {
     const vRoce = list.filter(k=>k.rok===r);
     const sety = [...new Set(vRoce.map(k=>k.set))];
-    return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(s)}</h3><div class="grid">` +
+    return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(kratkyRok(r) + " " + s)}</h3><div class="grid">` +
       vRoce.filter(k=>k.set===s).map(k => `<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(t().typ(k.typ))}</span></button>`).join("") +
       `</div>`).join("");
   }).join("") || `<p class="empty">${esc(hledej.trim() ? t().noMatch : t().empty)}</p>`;
@@ -286,7 +294,6 @@ function sbirka(){
 }
 
 /* ---- Wishlist ---- */
-const kratkyRok = r => String(r).replace(/^\d\d(\d\d)-(?:\d\d)?(\d\d)$/, "$1-$2");   // "1997-98" → "97-98"
 function wishlist(){
   ALL.length = 0;
   const list = [...WISHLIST].sort(byYearSet);
@@ -306,7 +313,7 @@ function prodej(){
       const sold = k.stav==="prodáno";
       return `<button class="c${sold?" sold":""}${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
       <span class="meta"><span><span class="price">${esc(k.cena)}</span>${k.stav?`<span class="tag${sold?" sold":""}">${esc(t().stav(k.stav))}</span>`:""}</span>
-      <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(k.rok+" "+k.set)}">${esc(k.rok)} · ${esc(k.set)}</span><span class="one" title="${esc(t().typ(k.typ))}">${esc(t().typ(k.typ))}</span></span></button>`;
+      <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(sada(k))}">${esc(sada(k))}</span><span class="one" title="${esc(t().typ(k.typ))}">${esc(t().typ(k.typ))}</span></span></button>`;
     }).join("") || `<p class="empty big">${esc(t().emptySale)}</p>`}</div>`;
 }
 
