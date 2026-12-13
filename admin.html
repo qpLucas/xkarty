@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Administrace – hokejové karty</title>
+<meta name="claude:search" content="Administrace osobního webu s hokejovými kartami. Tři sekce Moje sbírka, Wishlist a Prodávám, v každé formulář pro přidání karty s fotkou a seznam přidaných karet s úpravou a mazáním. Tmavý vzhled ve stylu X.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:dark;--bg:#000;--ink:#e7e9ea;--mute:#71767b;--line:#2f3336;--soft:#16181c;--acc:#1d9bf0;--red:#f4212e;--ok:#00ba7c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== horní lišta ===== -->
+<style>
+.top{border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.top h1{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+.lnk{color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14px;background:transparent;min-height:40px;display:inline-flex;align-items:center}
+.lnk:hover{border-color:var(--mute)}
+.demo{background:#3a2a00;color:#ffd666;font-size:14px;padding:10px 0;border-bottom:1px solid #5c4400}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Administrace</h1>
+    <a class="lnk" href="index.html" target="_blank" rel="noopener">Zobrazit web</a>
+    <button class="lnk" id="logout" hidden>Odhlásit</button>
+  </div>
+</header>
+<div class="demo" id="demo" hidden><div class="wrap">Ukázkový režim: Supabase ještě není nastavený, takže se změny nikam neukládají a po obnovení stránky zmizí. Můžeš si ale vše vyzkoušet.</div></div>
+
+<!-- ===== přihlášení ===== -->
+<style>
+.login{max-width:380px;margin:60px auto;padding:0 16px}
+.login h2{font:700 34px/1.05 "Barlow Condensed",sans-serif;margin:0 0 18px}
+</style>
+<section class="login" id="login" hidden>
+  <h2>Přihlášení</h2>
+  <form id="loginform" class="f">
+    <input type="email" id="lemail" autocomplete="username" hidden>
+    <label>Heslo<input type="password" id="lheslo" autocomplete="current-password" required></label>
+    <button class="btn" type="submit">Přihlásit</button>
+    <p class="msg" id="lmsg"></p>
+  </form>
+</section>
+
+<!-- ===== aplikace ===== -->
+<style>
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block:14px}
+.tab{border:1px solid var(--line);background:transparent;border-radius:14px;padding:12px 6px;font-weight:700;font-size:clamp(14px,2.4vw,17px);min-height:52px}
+.tab:hover{border-color:var(--mute)}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tab small{font-weight:500;opacity:.75;font-style:italic;margin-left:4px}
+.lay{display:grid;gap:24px;padding:8px 0 60px}
+@media(min-width:900px){.lay{grid-template-columns:360px minmax(0,1fr);align-items:start}.panel{position:sticky;top:12px}}
+.panel{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:18px}
+.panel h2,.list h2{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 14px}
+.f{display:grid;gap:12px}
+.f label{display:grid;gap:5px;font-size:14px;font-weight:600;color:var(--mute)}
+.f input,.f select{color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:16px;min-height:46px;width:100%}
+.f input:focus,.f select:focus{border-color:var(--acc);outline:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.f .photo{display:flex;gap:14px;align-items:center;border:1px dashed var(--mute);border-radius:12px;padding:10px;cursor:pointer;color:var(--ink)!important}
+.photo:hover,.photo.drag{border-color:var(--acc);background:#1d9bf011}
+.photo img{width:86px;aspect-ratio:5/7;object-fit:cover;border-radius:6px;background:var(--bg);flex:none}
+.photo b{display:block;font-size:15px}
+.photo span{font-weight:500;color:var(--mute);font-size:13px}
+.photo input{position:absolute;width:1px;height:1px;opacity:0}
+.btn{border:0;background:var(--acc);color:#fff;font-weight:700;border-radius:999px;padding:12px 18px;min-height:46px;font-size:16px}
+.btn:disabled{opacity:.5;cursor:wait}
+.ghost{border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:10px 16px;font-weight:600;min-height:44px}
+.ghost:hover{border-color:var(--mute)}
+.msg{margin:0;font-size:14px;min-height:20px}
+.msg.ok{color:var(--ok)}.msg.err{color:var(--red)}
+.edit-note{background:#1d9bf022;border:1px solid #1d9bf055;border-radius:10px;padding:8px 12px;font-size:14px}
+</style>
+<div id="app" hidden>
+  <nav class="tabs" aria-label="Sekce"><div class="wrap" role="tablist">
+    <button class="tab" role="tab" data-v="sbirka">Moje sbírka<small id="n-sbirka"></small></button>
+    <button class="tab" role="tab" data-v="wishlist">Wishlist<small id="n-wishlist"></small></button>
+    <button class="tab" role="tab" data-v="prodej">Prodávám<small id="n-prodej"></small></button>
+  </div></nav>
+
+  <div class="wrap lay">
+    <section class="panel">
+      <h2 id="ftitle">Přidat kartu</h2>
+      <form id="form" class="f" novalidate>
+        <p class="edit-note" id="editnote" hidden>Upravuješ existující kartu.</p>
+        <label class="photo" id="drop">
+          <img id="prev" alt="">
+          <div><b id="phtxt">Vybrat fotku</b><span>Přední strana karty. Klikni, nebo sem fotku přetáhni.</span></div>
+          <input type="file" id="ffoto" accept="image/*">
+        </label>
+        <label>Hráč<input id="fhrac" list="dl-hrac" autocomplete="off" required placeholder="Martin Brodeur"></label>
+        <div class="two">
+          <label>Ročník<input id="frok" autocomplete="off" required placeholder="1997-98" inputmode="numeric"></label>
+          <label>Set<input id="fset" list="dl-set" autocomplete="off" required placeholder="Upper Deck"></label>
+        </div>
+        <label>Typ karty<input id="ftyp" list="dl-typ" autocomplete="off" required placeholder="Základní / paralela / insert"></label>
+        <div class="two" id="prodejpole">
+          <label>Cena<input id="fcena" autocomplete="off" placeholder="150 Kč"></label>
+          <label>Stav<select id="fstav"><option value="">Volná</option><option value="rezervováno">Rezervováno</option></select></label>
+        </div>
+        <button class="btn" id="fsubmit" type="submit">Přidat kartu</button>
+        <button class="ghost" id="fcancel" type="button" hidden>Zrušit úpravy</button>
+        <p class="msg" id="fmsg" role="status"></p>
+      </form>
+      <datalist id="dl-hrac"></datalist><datalist id="dl-set"></datalist><datalist id="dl-typ"></datalist>
+    </section>
+
+    <!-- seznam karet -->
+    <style>
+    .lhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .lhead h2{margin:0;flex:1}
+    .search{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:16px;min-height:44px;width:min(100%,260px)}
+    .search:focus{border-color:var(--acc);outline:none}
+    .yr{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--mute);margin:20px 0 6px}
+    .row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+    .row img{width:52px;aspect-ratio:5/7;object-fit:cover;border-radius:5px;flex:none;background:var(--soft)}
+    .row .tx{flex:1;line-height:1.35;font-size:14px}
+    .row .tx b{font-size:15px;display:block}
+    .row .tx span{color:var(--mute)}
+    .row.editing{background:#1d9bf014;border-radius:10px;padding-inline:8px}
+    .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .acts button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 12px;font-size:13px;font-weight:600;min-height:38px;white-space:nowrap}
+    .acts button:hover{border-color:var(--mute)}
+    .acts .del.sure{background:var(--red);border-color:var(--red);color:#fff}
+    .st{display:inline-block;font-size:11px;font-weight:700;padding:1px 7px;border-radius:5px;background:#f4b400;color:#000;margin-left:4px}
+    .st.sold{background:var(--mute)}
+    .empty{color:var(--mute);padding:20px 0}
+    @media(max-width:520px){.row{flex-wrap:wrap}.acts{width:100%;justify-content:flex-start;padding-left:64px}}
+    </style>
+    <section class="list">
+      <div class="lhead"><h2 id="ltitle">Karty</h2><input class="search" id="q" type="search" placeholder="Hledat hráče, set…" aria-label="Hledat"></div>
+      <div id="rows"></div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const NAZVY = { sbirka:"Moje sbírka", wishlist:"Wishlist", prodej:"Prodávám" };
+let KARTY = [], sekce = "sbirka", upravuji = null, novaFoto = null, hledat = "";
+
+/* ---- pomocné ---- */
+// "97-98", "1997/98", "1997-1998" → "1997-98"
+function normRok(s){
+  s = String(s).trim();
+  const m = s.match(/^(\d{2}|\d{4})\s*[-–/ ]\s*(\d{2}|\d{4})$/);
+  if (!m) return s;
+  let a = +m[1]; if (m[1].length===2) a += a >= 50 ? 1900 : 2000;
+  return a + "-" + m[2].slice(-2);
+}
+const normCena = s => { s = String(s).trim(); return /^\d[\d\s]*$/.test(s) ? s.replace(/\s/g,"").replace(/\B(?=(\d{3})+$)/g," ") + " Kč" : s; };
+function msg(el, text, typ=""){ el.textContent = text; el.className = "msg " + typ; }
+const chyba = e => (e && e.message) ? e.message : "Neznámá chyba";
+
+/* ---- přihlášení ---- */
+async function start(){
+  if (!Data.live) $("#demo").hidden = false;
+  const s = await Data.session().catch(()=>null);
+  if (s){ $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = !Data.live; nacist(); }
+  else { $("#login").hidden = false; $("#lemail").value = KONFIG.adminEmail || ""; $("#lheslo").focus(); }
+}
+$("#loginform").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!KONFIG.adminEmail){ msg($("#lmsg"), "V config.js chybí adminEmail.", "err"); return; }
+  msg($("#lmsg"), "Přihlašuji…");
+  try { await Data.login(KONFIG.adminEmail, $("#lheslo").value); msg($("#lmsg"), ""); start(); }
+  catch(err){ msg($("#lmsg"), "Špatné heslo.", "err"); }
+});
+$("#logout").addEventListener("click", async () => { await Data.logout(); location.reload(); });
+
+async function nacist(){
+  $("#rows").innerHTML = `<p class="empty">Načítám…</p>`;
+  try { KARTY = await Data.list(); vykreslit(); }
+  catch(err){ $("#rows").innerHTML = `<p class="empty">Karty se nepodařilo načíst: ${esc(chyba(err))}</p>`; }
+}
+
+/* ---- sekce ---- */
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => { sekce = t.dataset.v; zrusit(); hledat = ""; $("#q").value = ""; vykreslit(); }));
+
+function vykreslit(){
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v===sekce));
+  for (const s of Object.keys(NAZVY)) $("#n-"+s).textContent = KARTY.filter(k=>k.sekce===s).length;
+  $("#prodejpole").hidden = sekce !== "prodej";
+  $("#ltitle").textContent = NAZVY[sekce];
+  // našeptávače z už zadaných karet (všech sekcí)
+  const dl = (id, pole) => $(id).innerHTML = [...new Set(KARTY.map(k=>k[pole]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"cs")).map(v=>`<option value="${esc(v)}">`).join("");
+  dl("#dl-hrac","hrac"); dl("#dl-set","set"); dl("#dl-typ","typ");
+  seznam();
+}
+
+function seznam(){
+  const q = hledat.toLowerCase();
+  const list = KARTY.filter(k => k.sekce===sekce && (!q || [k.hrac,k.rok,k.set,k.typ].join(" ").toLowerCase().includes(q))).sort(byYearSet);
+  if (!list.length){ $("#rows").innerHTML = `<p class="empty">${q ? "Nic nenalezeno." : "Zatím tu nejsou žádné karty. Přidej první formulářem."}</p>`; return; }
+  let rok = null;
+  $("#rows").innerHTML = list.map(k => {
+    const h = k.rok !== rok ? `<div class="yr">${esc(rok = k.rok)}</div>` : "";
+    const st = k.stav ? `<span class="st${k.stav==="prodáno"?" sold":""}">${esc(k.stav)}</span>` : "";
+    return h + `<div class="row${upravuji && upravuji.id===k.id ? " editing":""}" data-id="${esc(k.id)}">
+      <img src="${k.foto ? esc(k.foto) : ph(k)}" alt="" loading="lazy">
+      <div class="tx"><b>${esc(k.hrac)}</b><span>${esc(k.set)} · ${esc(k.typ)}${k.cena ? " · " + esc(k.cena) : ""}</span>${st}</div>
+      <div class="acts"><button class="ed">Upravit</button><button class="del">Smazat</button></div>
+    </div>`;
+  }).join("");
+}
+$("#q").addEventListener("input", e => { hledat = e.target.value; seznam(); });
+
+/* ---- akce v seznamu ---- */
+$("#rows").addEventListener("click", async e => {
+  const row = e.target.closest(".row"); if (!row) return;
+  const k = KARTY.find(x => String(x.id) === row.dataset.id); if (!k) return;
+  if (e.target.closest(".ed")) upravit(k);
+  if (e.target.closest(".del")){
+    const b = e.target.closest(".del");
+    if (!b.classList.contains("sure")){ b.classList.add("sure"); b.textContent = "Opravdu smazat?"; setTimeout(()=>{ b.classList.remove("sure"); b.textContent = "Smazat"; }, 3000); return; }
+    b.disabled = true; b.textContent = "Mažu…";
+    try { await Data.remove(k); KARTY = KARTY.filter(x => x.id !== k.id); if (upravuji && upravuji.id===k.id) zrusit(); vykreslit(); msg($("#fmsg"), "Karta smazána.", "ok"); }
+    catch(err){ b.disabled = false; b.textContent = "Smazat"; msg($("#fmsg"), "Smazání se nepovedlo: " + chyba(err), "err"); }
+  }
+
+});
+
+/* ---- formulář ---- */
+const F = { hrac:"#fhrac", rok:"#frok", set:"#fset", typ:"#ftyp", cena:"#fcena", stav:"#fstav" };
+function nahled(url){ $("#prev").src = url || ph({ hrac:$("#fhrac").value||"?", set:$("#fset").value||"", typ:$("#ftyp").value||"", rok:$("#frok").value||"" }); }
+function upravit(k){
+  upravuji = k; novaFoto = null; $("#ffoto").value = "";
+  for (const [p,s] of Object.entries(F)) $(s).value = k[p] || "";
+  nahled(k.foto); $("#phtxt").textContent = k.foto ? "Vyměnit fotku" : "Vybrat fotku";
+  $("#ftitle").textContent = "Upravit kartu"; $("#fsubmit").textContent = "Uložit změny";
+  $("#fcancel").hidden = false; $("#editnote").hidden = false; msg($("#fmsg"), "");
+  seznam(); $("#form").scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function zrusit(keep = false){
+  const zachovat = keep ? { hrac:$("#fhrac").value, rok:$("#frok").value, set:$("#fset").value } : {};
+  upravuji = null; novaFoto = null; $("#form").reset();
+  for (const [p,v] of Object.entries(zachovat)) $(F[p]).value = v;
+  nahled(""); $("#phtxt").textContent = "Vybrat fotku";
+  $("#ftitle").textContent = "Přidat kartu"; $("#fsubmit").textContent = "Přidat kartu";
+  $("#fcancel").hidden = true; $("#editnote").hidden = true;
+}
+$("#fcancel").addEventListener("click", () => { zrusit(); seznam(); msg($("#fmsg"), ""); });
+
+function vybranaFoto(file){
+  if (!file || !file.type.startsWith("image/")) return;
+  novaFoto = file; nahled(URL.createObjectURL(file)); $("#phtxt").textContent = "Fotka vybrána ✓";
+}
+$("#ffoto").addEventListener("change", e => vybranaFoto(e.target.files[0]));
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("drag"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("drag"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("drag"); vybranaFoto(e.dataTransfer.files[0]); });
+["#fhrac","#fset","#ftyp","#frok"].forEach(s => $(s).addEventListener("input", () => { if (!novaFoto && !(upravuji && upravuji.foto)) nahled(""); }));
+$("#frok").addEventListener("blur", e => e.target.value = normRok(e.target.value));
+$("#fcena").addEventListener("blur", e => e.target.value = normCena(e.target.value));
+
+$("#form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const k = { ...(upravuji || {}), sekce };
+  for (const [p,s] of Object.entries(F)) k[p] = $(s).value.trim();
+  k.rok = normRok(k.rok); k.cena = sekce==="prodej" ? normCena(k.cena) : ""; if (sekce!=="prodej") k.stav = "";
+  const chybi = [["hrac","hráče"],["rok","ročník"],["set","set"],["typ","typ karty"]].filter(([p])=>!k[p]).map(([,n])=>n);
+  if (sekce==="prodej" && !k.cena) chybi.push("cenu");
+  if (chybi.length){ msg($("#fmsg"), "Vyplň ještě " + chybi.join(", ") + ".", "err"); return; }
+  const btn = $("#fsubmit"); btn.disabled = true; msg($("#fmsg"), novaFoto ? "Nahrávám fotku a ukládám…" : "Ukládám…");
+  try {
+    const ulozena = await Data.save(k, novaFoto);
+    const bylaUprava = !!upravuji;
+    KARTY = bylaUprava ? KARTY.map(x => x.id===ulozena.id ? ulozena : x) : [...KARTY, ulozena];
+    zrusit(!bylaUprava);   // po přidání nechá hráče, ročník a set pro další kartu
+    vykreslit();
+    msg($("#fmsg"), bylaUprava ? "Změny uloženy." : `Přidáno: ${ulozena.hrac}, ${ulozena.typ}. Hráč, ročník a set zůstaly vyplněné pro další kartu.`, "ok");
+    if (!bylaUprava) $("#ftyp").focus();
+  } catch(err){ msg($("#fmsg"), "Uložení se nepovedlo: " + chyba(err), "err"); }
+  finally { btn.disabled = false; }
+});
+
+nahled("");
+start();
+}
+</script>
+</body>
+</html>

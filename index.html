@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hokejové karty – sbírka, wishlist, prodej</title>
+<meta name="claude:search" content="Osobní web sběratele hokejových karet z 90. let a přelomu tisíciletí. Hlavička ve stylu profilu na X, pod ní tři záložky: Moje sbírka řazená podle sezón a setů, Wishlist a Prodávám s cenami a informacemi o dopravě. Kliknutím na kartu se fotka zvětší přes celou obrazovku.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root,:root[data-theme]{color-scheme:dark;--bg:#000000;--ink:#e7e9ea;--mute:#71767b;--line:#2f3336;--soft:#16181c;--acc:#1d9bf0}
+html{scrollbar-gutter:stable}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+h2,h3,.cond{font-family:"Barlow Condensed",Inter,sans-serif;letter-spacing:.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ HLAVIČKA VE STYLU X ============ -->
+<style>
+.banner{background:#000;overflow:hidden}
+.banner img{display:block;margin:0 auto;width:min(100%,1100px);aspect-ratio:3/1;max-height:300px;object-fit:cover}
+.rails{display:none}
+@media(min-width:1101px){.tabs{border-bottom:0!important}.tabs .wrap{border-bottom:1px solid var(--line)}.rails{display:block;position:fixed;inset:0;pointer-events:none;z-index:6}.rails div{max-width:1100px;height:100%;margin:0 auto;border-inline:1px solid var(--line)}}
+.prof{position:relative;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.ava{width:clamp(88px,15vw,134px);aspect-ratio:1;border-radius:50%;border:4px solid var(--bg);margin-top:calc(clamp(88px,15vw,134px) / -2);background:#1d9bf0;display:grid;place-items:center;color:#fff;font:700 clamp(30px,5vw,46px) "Barlow Condensed",sans-serif;overflow:hidden}
+.ava img{width:100%;height:100%;object-fit:cover}
+.prow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.soc{display:flex;gap:8px;margin-top:12px}
+.ico{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:transparent;display:grid;place-items:center;color:var(--ink);transition:background .15s}
+.ico:hover,.ico[aria-expanded=true]{background:var(--soft);border-color:var(--mute)}
+.ico svg{width:19px;height:19px;fill:currentColor}
+.socw{position:relative}
+.mailbox{position:absolute;right:0;top:calc(100% + 8px);z-index:6;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 14px;background:var(--soft);border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 8px 24px #000a}
+.mailbox[hidden]{display:none}
+.mailbox span{overflow-wrap:anywhere}
+.mailbox button{border:0;background:var(--acc);color:#fff;font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;min-height:36px}
+.name{font-size:22px;font-weight:800;margin:10px 0 0;line-height:1.2}
+.handle{color:var(--mute);font-size:15px}
+.badge{width:22px;height:22px;margin-left:4px;vertical-align:-4px;user-select:none;-webkit-tap-highlight-color:transparent}
+.bio{margin:10px 0 0;font-size:15px}
+</style>
+<div class="rails" aria-hidden="true"><div></div></div>
+<header>
+  <div class="banner" id="banner"><img src="banner.jpg" alt=""></div>
+  <div class="wrap prof">
+    <div class="prow">
+      <div class="ava" id="ava"></div>
+      <div class="socw">
+      <div class="soc">
+        <a class="ico" id="s-x" href="#" aria-label="X" title="X"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+        <a class="ico" id="s-fb" href="#" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8.5V6.6c0-.9.6-1.1 1-1.1h2.6V1.6L14 1.6c-4 0-4.9 3-4.9 4.9v2H6.8v4h2.3V22.4H14V12.5h3.3l.4-4z"/></svg></a>
+        <button class="ico" id="s-mail" aria-label="E-mail" title="E-mail" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm1 2.3V17h16V7.3l-8 5.6zM5.6 7 12 11.5 18.4 7z"/></svg></button>
+      </div>
+      <div class="mailbox" id="mailbox" hidden><span id="mailtxt"></span><button id="mailcopy">Kopírovat</button></div>
+      </div>
+    </div>
+    <p class="name" id="pname"></p>
+    <div class="handle" id="phandle"></div>
+    <p class="bio" id="pbio"></p>
+  </div>
+</header>
+
+<!-- ============ HLAVNÍ ZÁLOŽKY ============ -->
+<style>
+.tabs{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block:12px}
+.tab{border:1px solid var(--line);background:transparent;border-radius:14px;padding:14px 8px;font-weight:700;font-size:clamp(15px,2.4vw,18px);min-height:54px;transition:background .15s}
+.tab:hover{border-color:var(--mute)}
+.tab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<nav class="tabs" aria-label="Sekce">
+  <div class="wrap" role="tablist">
+    <button class="tab" role="tab" id="t-sbirka" data-v="sbirka">Moje sbírka</button>
+    <button class="tab" role="tab" id="t-wishlist" data-v="wishlist">Wishlist</button>
+    <button class="tab" role="tab" id="t-prodej" data-v="prodej">Prodávám</button>
+  </div>
+</nav>
+
+<!-- ============ OBSAH ============ -->
+<style>
+main.wrap{padding-top:28px;padding-bottom:60px;min-height:100vh}
+.sub{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px}
+@media(max-width:600px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.chip.hr{order:2}}
+.chip{border:1px solid var(--line);background:transparent;border-radius:14px;padding:8px 6px;font-weight:700;font-size:15px;min-height:46px;display:flex;justify-content:center;align-items:center;gap:5px;line-height:1.25;transition:background .15s}
+.chip .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{position:relative}
+.chip.hr{padding-inline:44px}
+.chip .cnt{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:500;opacity:.75}
+@media(max-width:600px){.chip.hr{justify-content:space-between;padding-inline:12px}.chip.hr .cnt{position:static;transform:none;flex:none}}
+@media(max-width:400px){.chip{font-size:14px}}
+.chip:hover{border-color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.sample{color:var(--mute);font-size:13px;margin:6px 0 0}
+.year{font-size:clamp(30px,5vw,40px);line-height:1.05;margin:34px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
+.set{font-size:22px;margin:18px 0 10px;color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+.c{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;text-align:left}
+.c img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px;background:var(--soft);box-shadow:0 1px 3px #0003;transition:transform .15s}
+.c:hover img{transform:translateY(-3px)}
+.t{font-weight:600;font-size:14px}
+.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:grid;gap:1px;font-size:14px;line-height:1.35}
+.meta .p{font-weight:700;font-size:15px}
+.meta .m{color:var(--mute)}
+.row{display:flex;align-items:baseline;gap:8px}
+.row .p{flex:1}
+.yr{flex:none;color:var(--mute);font-weight:600;font-size:14px}
+.empty{color:var(--mute);padding:30px 0}
+.empty.big{grid-column:1/-1;font-size:clamp(20px,3vw,26px);font-weight:600;line-height:1.35;padding:48px 0;margin:0}
+h2{font-size:clamp(32px,5vw,44px);line-height:1.05;margin:0 0 6px}
+.price{font-family:"Barlow Condensed",sans-serif;font-size:24px;font-weight:700;line-height:1}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:#f4b400;color:#000;margin-left:6px;vertical-align:middle}
+.tag.sold{background:var(--mute);color:var(--bg)}
+.sold img{filter:grayscale(1);opacity:.55}
+</style>
+<main class="wrap" id="main"></main>
+
+<!-- ============ ZVĚTŠENÁ FOTKA ============ -->
+<style>
+.lb{position:fixed;inset:0;z-index:20;background:#000d;display:none;place-items:center;padding:16px}
+.lb.on{display:grid}
+.lb img{max-width:96vw;max-height:84vh;border-radius:10px;box-shadow:0 10px 40px #000}
+.lb .cap{color:#fff;text-align:center;margin-top:10px;font-size:15px}
+.lb .x{position:fixed;top:12px;right:12px;width:48px;height:48px;border-radius:50%;border:0;background:#ffffff22;color:#fff;font-size:28px;line-height:1}
+.lb .x:hover{background:#ffffff44}
+</style>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Zvětšená karta">
+  <button class="x" id="lbx" aria-label="Zavřít">×</button>
+  <figure style="margin:0"><img id="lbimg" alt=""><figcaption class="cap" id="lbcap"></figcaption></figure>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const K = window.KONFIG, PROFIL = K.profil, HLAVNI_HRACI = K.hlavniHraci;
+let SBIRKA = [], WISHLIST = [], PRODEJ = [], STAV = "nacitam";
+
+const $ = s => document.querySelector(s);
+const ALL = [];   // karty k zobrazení v lightboxu
+const src = k => k.foto ? esc(k.foto) : ph(k);
+const reg = k => { ALL.push(k); return ALL.length - 1; };
+const caption = k => [k.hrac, k.rok, k.set, k.typ, k.cena].filter(Boolean).join(" · ");
+
+/* ---- profil ---- */
+$("#pname").textContent = PROFIL.jmeno;
+if (PROFIL.overeny) $("#pname").insertAdjacentHTML("beforeend", `<svg class="badge" viewBox="0 0 22 22" role="img" aria-label="Ověřený účet"><path fill="#1d9bf0" fill-rule="evenodd" d="M20.4 11c0-1.3-.8-2.5-2-3 .4-1.3.1-2.7-.8-3.6-.9-.9-2.3-1.2-3.6-.8-.5-1.2-1.7-2-3-2s-2.5.8-3 2c-1.3-.4-2.7-.1-3.6.8-.9.9-1.2 2.3-.8 3.6-1.2.5-2 1.7-2 3s.8 2.5 2 3c-.4 1.3-.1 2.7.8 3.6.9.9 2.3 1.2 3.6.8.5 1.2 1.7 2 3 2s2.5-.8 3-2c1.3.4 2.7.1 3.6-.8.9-.9 1.2-2.3.8-3.6 1.2-.5 2-1.7 2-3zM9.6 15.2 6.2 11.8l1.3-1.3 2.1 2.1 4.9-5.2 1.4 1.3z"/></svg>`);
+// tajný vstup do adminu: 10 kliknutí na fajfku rychle za sebou
+{ let n = 0, t; const b = document.querySelector(".badge");
+  b && b.addEventListener("click", () => { clearTimeout(t); t = setTimeout(() => n = 0, 2000); if (++n >= 10){ n = 0; location.href = "admin.html"; } }); }
+$("#phandle").textContent = PROFIL.handle;
+$("#pbio").textContent = PROFIL.popis;
+$("#s-x").href = PROFIL.xOdkaz;
+$("#s-fb").href = PROFIL.fbOdkaz;
+$("#s-mail").addEventListener("click", () => {
+  const box = $("#mailbox"), open = box.hidden;
+  if (open) $("#mailtxt").textContent = PROFIL.mailJmeno + "@" + PROFIL.mailDomena;
+  box.hidden = !open;
+  $("#s-mail").setAttribute("aria-expanded", open);
+});
+document.addEventListener("click", e => {
+  if (!$("#mailbox").hidden && !e.target.closest(".socw")) { $("#mailbox").hidden = true; $("#s-mail").setAttribute("aria-expanded", false); }
+});
+$("#mailcopy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("#mailtxt").textContent); $("#mailcopy").textContent = "Zkopírováno"; }
+  catch { $("#mailcopy").textContent = "Označ a zkopíruj"; }
+  setTimeout(() => $("#mailcopy").textContent = "Kopírovat", 2000);
+});
+$("#ava").innerHTML = PROFIL.avatar ? `<img src="${esc(PROFIL.avatar)}" alt="">` : esc(PROFIL.jmeno.replace(/[^A-Za-zÀ-ž ]/g,"").split(" ").slice(0,2).map(w=>w[0]).join(""));
+
+/* ---- Moje sbírka ---- */
+let filtr = "vse";
+function sbirka(){
+  ALL.length = 0;
+  const f = [["vse","Vše"], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni","Ostatní"]];
+  const list = SBIRKA.filter(k =>
+    filtr==="vse" ? true : filtr==="ostatni" ? !HLAVNI_HRACI.includes(k.hrac) : k.hrac===filtr
+  ).sort(byYearSet);
+  const roky = [...new Set(list.map(k=>k.rok))];
+  const body = roky.map(r => {
+    const vRoce = list.filter(k=>k.rok===r);
+    const sety = [...new Set(vRoce.map(k=>k.set))];
+    return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(s)}</h3><div class="grid">` +
+      vRoce.filter(k=>k.set===s).map(k => `<button class="c" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(k.typ)}</span></button>`).join("") +
+      `</div>`).join("");
+  }).join("");
+  const karet = n => n + (n===1 ? " karta" : n>=2 && n<=4 ? " karty" : " karet");
+  const chip = ([v,l]) => {
+    const hrac = HLAVNI_HRACI.includes(v);
+    const n = hrac ? SBIRKA.filter(k=>k.hrac===v).length : 0;
+    return `<button class="chip${hrac?" hr":""}" data-f="${esc(v)}" aria-pressed="${filtr===v}"><span class="cn">${esc(l)}</span>${hrac?`<i class="cnt" title="${karet(n)}">${n}x</i>`:""}</button>`;
+  };
+  return `<div class="sub" style="--n:${f.length}">${f.map(chip).join("")}</div>
+    <p class="note">Galerie obsahuje všechny karty Martina Brodeura a Pavla Bureho v mé sbírce. V ostatních pak najdete pouze vybrané.</p>
+    
+    ${body || `<p class="empty">Zatím tu nic není.</p>`}`;
+}
+
+/* ---- Wishlist ---- */
+const kratkyRok = r => String(r).replace(/^\d\d(\d\d)-(?:\d\d)?(\d\d)$/, "$1-$2");   // "1997-98" → "97-98"
+function wishlist(){
+  ALL.length = 0;
+  const list = [...WISHLIST].sort(byYearSet);
+  return (list.length ? `<p class="note" style="margin-top:0">Chybí mi spousta karet, ale tyto sháním prioritně. Máš některou? Ozvi se mi přes jeden z kontaktů vpravo nahoře.</p>` : "") + `
+    <div class="grid" style="margin-top:22px">${list.map(k=>`<button class="c" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
+      <span class="meta"><span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m">${esc(k.rok)}</span><span class="m one" title="${esc(k.set)}">${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`).join("") || `<p class="empty big">V tuto chvíli nemám na wishlistu žádné karty.</p>`}</div>`;
+}
+
+/* ---- Prodávám ---- */
+function prodej(){
+  ALL.length = 0;
+  const list = [...PRODEJ].sort(byYearSet);
+  const box = list.length ? `<p class="note" style="margin-top:0">V případě zájmu o některou z karet se mi ozvi přes jeden z kontaktů vpravo nahoře.</p>` : "";
+  return `${box}
+    
+    <div class="grid" style="margin-top:22px">${list.map(k=>{
+      const sold = k.stav==="prodáno";
+      return `<button class="c${sold?" sold":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
+      <span class="meta"><span><span class="price">${esc(k.cena)}</span>${k.stav?`<span class="tag${sold?" sold":""}">${esc(k.stav)}</span>`:""}</span>
+      <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(k.rok+" "+k.set)}">${esc(k.rok)} · ${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`;
+    }).join("") || `<p class="empty big">V tuto chvíli neprodávám žádné karty.</p>`}</div>`;
+}
+
+/* ---- přepínání ---- */
+const VIEWS = { sbirka, wishlist, prodej };
+function show(){
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : "sbirka";
+  document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v===v));
+  $("#main").innerHTML = STAV==="nacitam" ? `<p class="empty">Načítám karty…</p>`
+    : STAV==="chyba" ? `<p class="empty">Karty se nepodařilo načíst. Zkus stránku obnovit.</p>` : VIEWS[v]();
+}
+document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
+  if (location.hash === "#"+t.dataset.v) show(); else location.hash = t.dataset.v;
+}));
+addEventListener("hashchange", show);
+
+$("#main").addEventListener("click", e => {
+  const chip = e.target.closest(".chip");
+  if (chip){ filtr = chip.dataset.f; show(); return; }
+  const c = e.target.closest(".c");
+  if (c) openLb(ALL[+c.dataset.i], c);
+});
+
+/* ---- lightbox ---- */
+const lb = $("#lb"); let back = null;
+function openLb(k, from){
+  back = from;
+  $("#lbimg").src = k.foto || ph(k);
+  $("#lbcap").textContent = caption(k);
+  lb.classList.add("on"); $("#lbx").focus();
+}
+function closeLb(){ lb.classList.remove("on"); back && back.focus(); }
+$("#lbx").addEventListener("click", closeLb);
+lb.addEventListener("click", e => { if (e.target !== $("#lbimg")) closeLb(); });
+addEventListener("keydown", e => { if (e.key === "Escape" && lb.classList.contains("on")) closeLb(); });
+
+show();
+Data.list().then(all => {
+  SBIRKA = all.filter(k=>k.sekce==="sbirka");
+  WISHLIST = all.filter(k=>k.sekce==="wishlist");
+  PRODEJ = all.filter(k=>k.sekce==="prodej");
+  STAV = "ok"; show();
+}).catch(() => { STAV = "chyba"; show(); });
+}
+</script>
+</body>
+</html>
