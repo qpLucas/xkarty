@@ -114,6 +114,9 @@ main.wrap{padding-top:28px;padding-bottom:60px;min-height:100vh}
 .set{font-size:22px;margin:18px 0 10px;color:var(--mute);font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
 .c{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;text-align:left}
+.grid{grid-auto-flow:row dense}
+.c.wide{grid-column:span 2}
+.c.wide img{aspect-ratio:7/5}
 .c img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px;background:var(--soft);box-shadow:0 1px 3px #0003;transition:transform .15s}
 .c:hover img{transform:translateY(-3px)}
 .t{font-weight:600;font-size:14px}
@@ -201,7 +204,7 @@ function sbirka(){
     const vRoce = list.filter(k=>k.rok===r);
     const sety = [...new Set(vRoce.map(k=>k.set))];
     return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(s)}</h3><div class="grid">` +
-      vRoce.filter(k=>k.set===s).map(k => `<button class="c" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(k.typ)}</span></button>`).join("") +
+      vRoce.filter(k=>k.set===s).map(k => `<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(k.typ)}</span></button>`).join("") +
       `</div>`).join("");
   }).join("");
   const karet = n => n + (n===1 ? " karta" : n>=2 && n<=4 ? " karty" : " karet");
@@ -222,7 +225,7 @@ function wishlist(){
   ALL.length = 0;
   const list = [...WISHLIST].sort(byYearSet);
   return (list.length ? `<p class="note" style="margin-top:0">Chybí mi spousta karet, ale tyto sháním prioritně. Máš některou? Ozvi se mi přes jeden z kontaktů vpravo nahoře.</p>` : "") + `
-    <div class="grid" style="margin-top:22px">${list.map(k=>`<button class="c" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
+    <div class="grid" style="margin-top:22px">${list.map(k=>`<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
       <span class="meta"><span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m">${esc(k.rok)}</span><span class="m one" title="${esc(k.set)}">${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`).join("") || `<p class="empty big">V tuto chvíli nemám na wishlistu žádné karty.</p>`}</div>`;
 }
 
@@ -235,7 +238,7 @@ function prodej(){
     
     <div class="grid" style="margin-top:22px">${list.map(k=>{
       const sold = k.stav==="prodáno";
-      return `<button class="c${sold?" sold":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
+      return `<button class="c${sold?" sold":""}${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt="">
       <span class="meta"><span><span class="price">${esc(k.cena)}</span>${k.stav?`<span class="tag${sold?" sold":""}">${esc(k.stav)}</span>`:""}</span>
       <span class="p one" title="${esc(k.hrac)}">${esc(k.hrac)}</span><span class="m one" title="${esc(k.rok+" "+k.set)}">${esc(k.rok)} · ${esc(k.set)}</span><span class="one" title="${esc(k.typ)}">${esc(k.typ)}</span></span></button>`;
     }).join("") || `<p class="empty big">V tuto chvíli neprodávám žádné karty.</p>`}</div>`;
@@ -254,6 +257,12 @@ document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () =>
 }));
 addEventListener("hashchange", show);
 
+// záloha: pozná kartu na šířku i podle načtené fotky
+$("#main").addEventListener("load", e => {
+  const img = e.target; if (img.tagName !== "IMG") return;
+  const c = img.closest(".c"); if (!c || c.classList.contains("wide")) return;
+  if (img.naturalWidth > img.naturalHeight * 1.1){ c.classList.add("wide"); const k = ALL[+c.dataset.i]; if (k) k.wide = true; }
+}, true);
 $("#main").addEventListener("click", e => {
   const chip = e.target.closest(".chip");
   if (chip){ filtr = chip.dataset.f; show(); return; }

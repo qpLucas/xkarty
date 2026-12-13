@@ -34,7 +34,7 @@ window.Data = (() => {
 
   // DB používá sloupec "sada" (slovo "set" je v SQL vyhrazené)
   const fromRow = r => ({ id:r.id, sekce:r.sekce, hrac:r.hrac||"", rok:r.rok||"", set:r.sada||"", typ:r.typ||"",
-    cena:r.cena||"", stav:r.stav||"", foto: /^https:\/\//.test(r.foto||"") ? r.foto : "", foto_cesta:r.foto_cesta||"" });
+    cena:r.cena||"", stav:r.stav||"", foto: /^https:\/\//.test(r.foto||"") ? r.foto : "", foto_cesta:r.foto_cesta||"", wide: /-w\.jpg$/.test(r.foto_cesta||"") });
   const toRow = k => ({ sekce:k.sekce, hrac:k.hrac, rok:k.rok, sada:k.set, typ:k.typ,
     cena:k.cena||null, stav:k.stav||null, foto:k.foto||null, foto_cesta:k.foto_cesta||null });
 
@@ -45,16 +45,18 @@ window.Data = (() => {
     const c = document.createElement("canvas");
     c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-    return new Promise((ok, err) => c.toBlob(b => b ? ok(b) : err(new Error("Fotku se nepodařilo zpracovat.")), "image/jpeg", 0.85));
+    const wide = c.width > c.height;   // karta na šířku
+    return new Promise((ok, err) => c.toBlob(b => b ? ok({ blob:b, wide }) : err(new Error("Fotku se nepodařilo zpracovat.")), "image/jpeg", 0.85));
   }
 
   async function nahrat(sekce, file){
-    const blob = await zmensit(file);
-    if (!live) return { foto: URL.createObjectURL(blob), foto_cesta: "" };
-    const cesta = `${sekce}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+    const { blob, wide } = await zmensit(file);
+    if (!live) return { foto: URL.createObjectURL(blob), foto_cesta: "", wide };
+    // karta na šířku má v názvu souboru "-w", web podle toho ví, jak ji zobrazit
+    const cesta = `${sekce}/${Date.now()}-${Math.random().toString(36).slice(2,8)}${wide ? "-w" : ""}.jpg`;
     const { error } = await sb.storage.from(K.bucket).upload(cesta, blob, { contentType:"image/jpeg" });
     if (error) throw error;
-    return { foto: sb.storage.from(K.bucket).getPublicUrl(cesta).data.publicUrl, foto_cesta: cesta };
+    return { foto: sb.storage.from(K.bucket).getPublicUrl(cesta).data.publicUrl, foto_cesta: cesta, wide };
   }
   async function smazatFoto(cesta){
     if (live && cesta) await sb.storage.from(K.bucket).remove([cesta]);

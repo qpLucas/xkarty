@@ -74,7 +74,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .f .photo{display:flex;gap:14px;align-items:center;border:1px dashed var(--mute);border-radius:12px;padding:10px;cursor:pointer;color:var(--ink)!important}
 .photo:hover,.photo.drag{border-color:var(--acc);background:#1d9bf011}
-.photo img{width:86px;aspect-ratio:5/7;object-fit:cover;border-radius:6px;background:var(--bg);flex:none}
+.photo img{width:86px;aspect-ratio:5/7;transition:width .15s;object-fit:cover;border-radius:6px;background:var(--bg);flex:none}
 .photo b{display:block;font-size:15px}
 .photo span{font-weight:500;color:var(--mute);font-size:13px}
 .photo input{position:absolute;width:1px;height:1px;opacity:0}
@@ -129,6 +129,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     .yr{font:700 20px/1 "Barlow Condensed",sans-serif;color:var(--mute);margin:20px 0 6px}
     .row{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
     .row img{width:52px;aspect-ratio:5/7;object-fit:cover;border-radius:5px;flex:none;background:var(--soft)}
+    .row img.wide{width:73px;aspect-ratio:7/5}
+    .photo img.wide{width:120px;aspect-ratio:7/5}
     .row .tx{flex:1;line-height:1.35;font-size:14px}
     .row .tx b{font-size:15px;display:block}
     .row .tx span{color:var(--mute)}
@@ -216,7 +218,7 @@ function seznam(){
     const h = k.rok !== rok ? `<div class="yr">${esc(rok = k.rok)}</div>` : "";
     const st = k.stav ? `<span class="st${k.stav==="prodáno"?" sold":""}">${esc(k.stav)}</span>` : "";
     return h + `<div class="row${upravuji && upravuji.id===k.id ? " editing":""}" data-id="${esc(k.id)}">
-      <img src="${k.foto ? esc(k.foto) : ph(k)}" alt="" loading="lazy">
+      <img class="${k.wide ? "wide" : ""}" src="${k.foto ? esc(k.foto) : ph(k)}" alt="" loading="lazy">
       <div class="tx"><b>${esc(k.hrac)}</b><span>${esc(k.set)} · ${esc(k.typ)}${k.cena ? " · " + esc(k.cena) : ""}</span>${st}</div>
       <div class="acts"><button class="ed">Upravit</button><button class="del">Smazat</button></div>
     </div>`;
@@ -241,6 +243,7 @@ $("#rows").addEventListener("click", async e => {
 
 /* ---- formulář ---- */
 const F = { hrac:"#fhrac", rok:"#frok", set:"#fset", typ:"#ftyp", cena:"#fcena", stav:"#fstav" };
+$("#prev").addEventListener("load", e => e.target.classList.toggle("wide", e.target.naturalWidth > e.target.naturalHeight * 1.1));
 function nahled(url){ $("#prev").src = url || ph({ hrac:$("#fhrac").value||"?", set:$("#fset").value||"", typ:$("#ftyp").value||"", rok:$("#frok").value||"" }); }
 function upravit(k){
   upravuji = k; novaFoto = null; $("#ffoto").value = "";
