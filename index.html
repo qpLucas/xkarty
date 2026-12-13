@@ -114,6 +114,8 @@ main.wrap{padding-top:28px;padding-bottom:60px;min-height:100vh}
 .chip:hover{border-color:var(--mute)}
 .chip[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .note{color:var(--mute);font-size:14px;margin:10px 0 0}
+.search{display:block;width:100%;max-width:420px;margin-top:14px;background:transparent;border:1px solid var(--line);border-radius:999px;padding:11px 18px;font:inherit;font-size:16px;color:var(--ink);min-height:46px}
+.search:focus{outline:none;border-color:var(--acc)}
 .sample{color:var(--mute);font-size:13px;margin:6px 0 0}
 .year{font-size:clamp(30px,5vw,40px);line-height:1.05;margin:34px 0 0;padding-bottom:6px;border-bottom:2px solid var(--ink)}
 .set{font-size:22px;margin:18px 0 10px;color:var(--mute);font-weight:600}
@@ -121,7 +123,9 @@ main.wrap{padding-top:28px;padding-bottom:60px;min-height:100vh}
 .c{display:flex;flex-direction:column;gap:8px;background:none;border:0;padding:0;text-align:left}
 .grid{grid-auto-flow:row dense}
 .c.wide{grid-column:span 2}
-.c.wide img{aspect-ratio:7/5}
+/* karta na šířku: přes 2 sloty, ale stejně vysoká jako karta na výšku (výška slotu = 1,4 × šířka slotu) */
+.c.wide img{width:calc((100% - 16px) * .98);aspect-ratio:7/5;margin-inline:auto}
+.c.wide > span{padding-inline:calc((100% - (100% - 16px) * .98) / 2)}
 .c img{width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:8px;background:var(--soft);box-shadow:0 1px 3px #0003;transition:transform .15s}
 .c:hover img{transform:translateY(-3px)}
 .t{font-weight:600;font-size:14px}
@@ -175,6 +179,7 @@ const T = {
     emptyWish:"V tuto chvíli nemám na wishlistu žádné karty.",
     noteSale:"V případě zájmu o některou z karet se mi ozvi přes jeden z kontaktů vpravo nahoře.",
     emptySale:"V tuto chvíli neprodávám žádné karty.",
+    searchPh:"Hledej hráče v ostatních…", noMatch:"Kartu tohoto hráče tu nemám.",
     empty:"Zatím tu nic není.", loading:"Načítám karty…", error:"Karty se nepodařilo načíst. Zkus stránku obnovit.",
     copy:"Kopírovat", copied:"Zkopírováno", copyFail:"Označ a zkopíruj",
     cards:n => n + (n===1 ? " karta" : n>=2 && n<=4 ? " karty" : " karet"),
@@ -188,6 +193,7 @@ const T = {
     emptyWish:"There are no cards on my wishlist right now.",
     noteSale:"Interested in any of these cards? Reach out via one of the contacts at the top right.",
     emptySale:"I'm not selling any cards right now.",
+    searchPh:"Search players in others…", noMatch:"No cards of this player here.",
     empty:"Nothing here yet.", loading:"Loading cards…", error:"Cards could not be loaded. Please refresh the page.",
     copy:"Copy", copied:"Copied", copyFail:"Select and copy",
     cards:n => n + (n===1 ? " card" : " cards"),
@@ -246,21 +252,28 @@ $("#mailcopy").addEventListener("click", async () => {
 $("#ava").innerHTML = PROFIL.avatar ? `<img src="${esc(PROFIL.avatar)}" alt="">` : esc(PROFIL.jmeno.replace(/[^A-Za-zÀ-ž ]/g,"").split(" ").slice(0,2).map(w=>w[0]).join(""));
 
 /* ---- Moje sbírka ---- */
-let filtr = "vse";
-function sbirka(){
-  ALL.length = 0;
-  const f = [["vse",t().all], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni",t().others]];
-  const list = SBIRKA.filter(k =>
+let filtr = "vse", hledej = "";
+const bezDiak = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function sbirkaList(){
+  const q = filtr==="ostatni" ? bezDiak(hledej.trim()) : "";
+  return SBIRKA.filter(k =>
     filtr==="vse" ? true : filtr==="ostatni" ? !HLAVNI_HRACI.includes(k.hrac) : k.hrac===filtr
-  ).sort(byYearSet);
+  ).filter(k => !q || bezDiak(k.hrac).includes(q)).sort(byYearSet);
+}
+function telo(list){
+  ALL.length = 0;
   const roky = [...new Set(list.map(k=>k.rok))];
-  const body = roky.map(r => {
+  return roky.map(r => {
     const vRoce = list.filter(k=>k.rok===r);
     const sety = [...new Set(vRoce.map(k=>k.set))];
     return `<h2 class="year">${esc(r)}</h2>` + sety.map(s => `<h3 class="set">${esc(s)}</h3><div class="grid">` +
       vRoce.filter(k=>k.set===s).map(k => `<button class="c${k.wide?" wide":""}" data-i="${reg(k)}" aria-label="${esc(caption(k))}"><img loading="lazy" src="${src(k)}" alt=""><span class="t one">${esc(t().typ(k.typ))}</span></button>`).join("") +
       `</div>`).join("");
-  }).join("");
+  }).join("") || `<p class="empty">${esc(hledej.trim() ? t().noMatch : t().empty)}</p>`;
+}
+function sbirka(){
+  ALL.length = 0;
+  const f = [["vse",t().all], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni",t().others]];
   const karet = t().cards;
   const chip = ([v,l]) => {
     const hrac = HLAVNI_HRACI.includes(v);
@@ -269,8 +282,8 @@ function sbirka(){
   };
   return `<div class="sub" style="--n:${f.length}">${f.map(chip).join("")}</div>
     <p class="note">${esc(t().noteSbirka)}</p>
-    
-    ${body || `<p class="empty">${esc(t().empty)}</p>`}`;
+    ${filtr==="ostatni" ? `<input class="search" id="hledej" type="search" value="${esc(hledej)}" placeholder="${esc(t().searchPh)}" aria-label="${esc(t().searchPh)}" autocomplete="off">` : ""}
+    <div id="sbody">${telo(sbirkaList())}</div>`;
 }
 
 /* ---- Wishlist ---- */
@@ -318,9 +331,13 @@ $("#main").addEventListener("load", e => {
   const c = img.closest(".c"); if (!c || c.classList.contains("wide")) return;
   if (img.naturalWidth > img.naturalHeight * 1.1){ c.classList.add("wide"); const k = ALL[+c.dataset.i]; if (k) k.wide = true; }
 }, true);
+$("#main").addEventListener("input", e => {
+  if (e.target.id !== "hledej") return;
+  hledej = e.target.value; $("#sbody").innerHTML = telo(sbirkaList());
+});
 $("#main").addEventListener("click", e => {
   const chip = e.target.closest(".chip");
-  if (chip){ filtr = chip.dataset.f; show(); return; }
+  if (chip){ filtr = chip.dataset.f; hledej = ""; show(); return; }
   const c = e.target.closest(".c");
   if (c) openLb(ALL[+c.dataset.i], c);
 });
