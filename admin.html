@@ -123,6 +123,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     <!-- seznam karet -->
     <style>
     .lhead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+    .sub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+    .chip{border:1px solid var(--line);background:transparent;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:6px}
+    .chip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .chip i{font-size:12px;font-weight:500;opacity:.75;flex:none}
+    .chip:hover{border-color:var(--mute)}
+    .chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+    @media(max-width:520px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.chip[data-f=ostatni]{grid-column:1/-1}}
     .lhead h2{margin:0;flex:1}
     .search{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:16px;min-height:44px;width:min(100%,260px)}
     .search:focus{border-color:var(--acc);outline:none}
@@ -150,6 +157,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
     </style>
     <section class="list">
       <div class="lhead"><h2 id="ltitle">Karty</h2><input class="search" id="q" type="search" placeholder="Hledat hráče, set…" aria-label="Hledat"></div>
+      <div class="sub" id="sub" hidden></div>
       <div id="rows"></div>
     </section>
   </div>
@@ -162,6 +170,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 {
 const $ = s => document.querySelector(s);
 const NAZVY = { sbirka:"Moje sbírka", wishlist:"Wishlist", prodej:"Prodávám" };
+// ve sbírce se pořadí řeší zvlášť pro Brodeura, Bureho a Ostatní (jako na webu)
+const HLAVNI = KONFIG.hlavniHraci || [];
+const kat = k => k.sekce !== "sbirka" ? "" : HLAVNI.includes(k.hrac) ? k.hrac : "ostatni";
+let filtr = HLAVNI[0] || "ostatni";
 let KARTY = [], sekce = "sbirka", upravuji = null, novaFoto = null, hledat = "";
 
 /* ---- pomocné ---- */
@@ -213,9 +225,21 @@ function vykreslit(){
   seznam();
 }
 
+function podmenu(){
+  const sub = $("#sub");
+  sub.hidden = sekce !== "sbirka";
+  if (sub.hidden) return;
+  const f = [...HLAVNI.map(h => [h, h]), ["ostatni", "Ostatní"]];
+  sub.innerHTML = f.map(([v,l]) => {
+    const n = KARTY.filter(k => k.sekce==="sbirka" && kat(k)===v).length;
+    return `<button class="chip" data-f="${esc(v)}" aria-pressed="${filtr===v}"><span>${esc(l)}</span><i>${n}x</i></button>`;
+  }).join("");
+}
+$("#sub").addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; filtr = c.dataset.f; seznam(); });
 function seznam(){
+  podmenu();
   const q = hledat.toLowerCase();
-  const list = KARTY.filter(k => k.sekce===sekce && (!q || [k.hrac,k.rok,k.set,k.typ].join(" ").toLowerCase().includes(q))).sort(byYearSet);
+  const list = KARTY.filter(k => k.sekce===sekce && (sekce!=="sbirka" || kat(k)===filtr) && (!q || [k.hrac,k.rok,k.set,k.typ].join(" ").toLowerCase().includes(q))).sort(byYearSet);
   if (!list.length){ $("#rows").innerHTML = `<p class="empty">${q ? "Nic nenalezeno." : "Zatím tu nejsou žádné karty. Přidej první formulářem."}</p>`; return; }
   let skup = null;
   $("#rows").innerHTML = list.map(k => {
@@ -235,7 +259,7 @@ $("#q").addEventListener("input", e => { hledat = e.target.value; seznam(); });
 
 /* ---- pořadí karet (šipky) ---- */
 // skupina = stejná sekce + ročník + set; v ní si určuješ pořadí
-const klic = k => k.sekce + "|" + k.rok + "|" + k.set;
+const klic = k => k.sekce + "|" + k.rok + "|" + k.set + "|" + kat(k);
 function skupina(k){ const key = klic(k); return { key, items: KARTY.filter(x => klic(x)===key).sort(byYearSet) }; }
 async function posun(k, d){
   const g = skupina(k).items, i = g.indexOf(k), j = i + d;
@@ -318,6 +342,7 @@ $("#form").addEventListener("submit", async e => {
     const ulozena = await Data.save(k, novaFoto);
     const bylaUprava = !!upravuji;
     KARTY = bylaUprava ? KARTY.map(x => x.id===ulozena.id ? ulozena : x) : [...KARTY, ulozena];
+    if (ulozena.sekce === "sbirka") filtr = kat(ulozena);   // ukáže skupinu, kam karta patří
     zrusit(!bylaUprava);   // po přidání nechá hráče, ročník a set pro další kartu
     vykreslit();
     msg($("#fmsg"), bylaUprava ? "Změny uloženy." : `Přidáno: ${ulozena.hrac}, ${ulozena.typ}. Hráč, ročník a set zůstaly vyplněné pro další kartu.`, "ok");

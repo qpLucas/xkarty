@@ -103,7 +103,7 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 <style>
 main.wrap{padding-top:28px;padding-bottom:60px;min-height:100vh}
 .sub{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:10px}
-@media(max-width:600px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.chip.hr{order:2}}
+@media(max-width:600px){.sub{grid-template-columns:repeat(2,minmax(0,1fr))}.chip[data-f=ostatni]{grid-column:1/-1}}
 .chip{border:1px solid var(--line);background:transparent;border-radius:14px;padding:8px 6px;font-weight:700;font-size:15px;min-height:46px;display:flex;justify-content:center;align-items:center;gap:5px;line-height:1.25;transition:background .15s}
 .chip .cn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{position:relative}
@@ -252,7 +252,7 @@ $("#mailcopy").addEventListener("click", async () => {
 $("#ava").innerHTML = PROFIL.avatar ? `<img src="${esc(PROFIL.avatar)}" alt="">` : esc(PROFIL.jmeno.replace(/[^A-Za-zÀ-ž ]/g,"").split(" ").slice(0,2).map(w=>w[0]).join(""));
 
 /* ---- Moje sbírka ---- */
-let filtr = "vse", hledej = "";
+let filtr = HLAVNI_HRACI[0] || "ostatni", hledej = "";
 const bezDiak = x => String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 function sbirkaList(){
   const q = filtr==="ostatni" ? bezDiak(hledej.trim()) : "";
@@ -273,12 +273,11 @@ function telo(list){
 }
 function sbirka(){
   ALL.length = 0;
-  const f = [["vse",t().all], ...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni",t().others]];
+  const f = [...HLAVNI_HRACI.map(h=>[h,h]), ["ostatni",t().others]];
   const karet = t().cards;
   const chip = ([v,l]) => {
-    const hrac = HLAVNI_HRACI.includes(v);
-    const n = hrac ? SBIRKA.filter(k=>k.hrac===v).length : 0;
-    return `<button class="chip${hrac?" hr":""}" data-f="${esc(v)}" aria-pressed="${filtr===v}"><span class="cn">${esc(l)}</span>${hrac?`<i class="cnt" title="${karet(n)}">${n}x</i>`:""}</button>`;
+    const n = v==="ostatni" ? SBIRKA.filter(k=>!HLAVNI_HRACI.includes(k.hrac)).length : SBIRKA.filter(k=>k.hrac===v).length;
+    return `<button class="chip hr" data-f="${esc(v)}" aria-pressed="${filtr===v}"><span class="cn">${esc(l)}</span><i class="cnt" title="${karet(n)}">${n}x</i></button>`;
   };
   return `<div class="sub" style="--n:${f.length}">${f.map(chip).join("")}</div>
     <p class="note">${esc(t().noteSbirka)}</p>
