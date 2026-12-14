@@ -53,15 +53,18 @@ window.Data = (() => {
 
   async function nahrat(sekce, file){
     const { blob, wide } = await zmensit(file);
+    const nahled = (await zmensit(file, 560)).blob;   // malý náhled do mřížky, velká fotka až po kliknutí
     if (!live) return { foto: URL.createObjectURL(blob), foto_cesta: "", wide };
     // karta na šířku má v názvu souboru "-w", web podle toho ví, jak ji zobrazit
     const cesta = `${sekce}/${Date.now()}-${Math.random().toString(36).slice(2,8)}${wide ? "-w" : ""}.jpg`;
     const { error } = await sb.storage.from(K.bucket).upload(cesta, blob, { contentType:"image/jpeg" });
     if (error) throw error;
+    // náhled se jmenuje stejně, jen s koncovkou "-t.jpg"
+    await sb.storage.from(K.bucket).upload(cesta.replace(/\.jpg$/, "-t.jpg"), nahled, { contentType:"image/jpeg" }).catch(() => {});
     return { foto: sb.storage.from(K.bucket).getPublicUrl(cesta).data.publicUrl, foto_cesta: cesta, wide };
   }
   async function smazatFoto(cesta){
-    if (live && cesta) await sb.storage.from(K.bucket).remove([cesta]);
+    if (live && cesta) await sb.storage.from(K.bucket).remove([cesta, cesta.replace(/\.jpg$/, "-t.jpg")]);
   }
 
   return {
@@ -100,6 +103,18 @@ window.Data = (() => {
       const { error } = await sb.from("karty").delete().eq("id", k.id);
       if (error) throw error;
       await smazatFoto(k.foto_cesta).catch(()=>{});
+    },
+    // doplní malý náhled ke kartě nahrané dřív (stáhne velkou fotku a zmenší ji)
+    // vrací "ok" = vytvořeno, "skip" = náhled už existuje / karta nemá fotku
+    async doplnNahled(k){
+      if (!live || !k.foto || !k.foto_cesta) return "skip";
+      const cesta = k.foto_cesta.replace(/\.jpg$/, "-t.jpg");
+      const r = await fetch(k.foto, { cache:"no-store" });
+      if (!r.ok) throw new Error("Fotku se nepodařilo stáhnout (" + r.status + ").");
+      const { blob } = await zmensit(await r.blob(), 560);
+      const { error } = await sb.storage.from(K.bucket).upload(cesta, blob, { contentType:"image/jpeg", upsert:false });
+      if (error){ if (/exist|duplicate/i.test(error.message || "")) return "skip"; throw error; }
+      return "ok";
     },
     async session(){
       if (!live) return { demo:true };

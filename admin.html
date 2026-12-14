@@ -37,6 +37,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 <header class="top">
   <div class="wrap">
     <h1>Administrace</h1>
+    <button class="lnk" id="nahledy" hidden title="Vytvoří malé náhledy ke kartám nahraným dřív, aby se galerie načítala rychleji">Doplnit náhledy</button>
     <a class="lnk" href="index.html" target="_blank" rel="noopener">Zobrazit web</a>
     <button class="lnk" id="logout" hidden>Odhlásit</button>
   </div>
@@ -195,7 +196,7 @@ const chyba = e => (e && e.message) ? e.message : "Neznámá chyba";
 async function start(){
   if (!Data.live) $("#demo").hidden = false;
   const s = await Data.session().catch(()=>null);
-  if (s){ $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = !Data.live; nacist(); }
+  if (s){ $("#login").hidden = true; $("#app").hidden = false; $("#logout").hidden = !Data.live; $("#nahledy").hidden = !Data.live; nacist(); }
   else { $("#login").hidden = false; $("#lemail").value = KONFIG.adminEmail || ""; $("#lheslo").focus(); }
 }
 $("#loginform").addEventListener("submit", async e => {
@@ -293,6 +294,21 @@ $("#rows").addEventListener("click", async e => {
     catch(err){ b.disabled = false; b.textContent = "Smazat"; msg($("#fmsg"), "Smazání se nepovedlo: " + chyba(err), "err"); }
   }
 
+});
+
+/* ---- doplnění náhledů ke starším kartám ---- */
+$("#nahledy").addEventListener("click", async () => {
+  const b = $("#nahledy"), karty = KARTY.filter(k => k.foto && k.foto_cesta);
+  if (!karty.length){ msg($("#fmsg"), "Žádné karty s fotkou.", ""); return; }
+  b.disabled = true;
+  let ok = 0, skip = 0, chyby = 0;
+  for (const [i, k] of karty.entries()){
+    b.textContent = `Náhledy ${i + 1}/${karty.length}…`;
+    try { (await Data.doplnNahled(k)) === "ok" ? ok++ : skip++; }
+    catch(err){ chyby++; console.warn(k.hrac, err); }
+  }
+  b.disabled = false; b.textContent = "Doplnit náhledy";
+  msg($("#fmsg"), `Hotovo: vytvořeno ${ok} náhledů, ${skip} už je mělo` + (chyby ? `, ${chyby} se nepovedlo (zkus znovu)` : "") + ".", chyby ? "err" : "ok");
 });
 
 /* ---- formulář ---- */
