@@ -41,11 +41,13 @@ button:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .banner{background:#000;overflow:hidden}
 .banner img{display:block;margin:0 auto;width:min(100%,1100px);aspect-ratio:3/1;max-height:300px;object-fit:cover}
 .rails{display:none}
-/* obrázek hráče na pozadí sbírky (stojí na místě při scrollování) */
-header,main{position:relative;z-index:1}
-.bgsil{position:fixed;right:max(12px,calc((100vw - 1100px) / 2 + 24px));bottom:3vh;height:min(72vh,680px);width:auto;pointer-events:none;z-index:0;opacity:0;transition:opacity .45s}
-.bgsil.on{opacity:.2}
-@media(max-width:600px){.bgsil{height:46vh;right:-24px;bottom:2vh}.bgsil.on{opacity:.14}}
+/* obrázek hráče na pozadí bloku s kartami: začíná u karet a při scrollování zůstává na místě */
+.sbwrap{position:relative}
+.bgwrap{position:absolute;inset:0;pointer-events:none;z-index:0;display:flex;justify-content:flex-end;align-items:flex-start;overflow:clip}
+.bgwrap img{position:sticky;top:110px;height:min(72vh,680px);width:auto;margin-top:24px;opacity:.2;animation:bgin .5s ease}
+@keyframes bgin{from{opacity:0}}
+#sbody{position:relative;z-index:1}
+@media(max-width:600px){.bgwrap img{height:46vh;opacity:.14;margin-right:-24px}}
 @media(min-width:1101px){.tabs{border-bottom:0!important}.tabs .wrap{border-bottom:1px solid var(--line)}.rails{display:block;position:fixed;inset:0;pointer-events:none;z-index:6}.rails div{max-width:1100px;height:100%;margin:0 auto;border-inline:1px solid var(--line)}}
 .prof{position:relative;padding-bottom:14px;border-bottom:1px solid var(--line)}
 .ava{width:clamp(88px,15vw,134px);aspect-ratio:1;border-radius:50%;border:4px solid var(--bg);margin-top:calc(clamp(88px,15vw,134px) / -2);background:#1d9bf0;display:grid;place-items:center;color:#fff;font:700 clamp(30px,5vw,46px) "Barlow Condensed",sans-serif;overflow:hidden}
@@ -71,7 +73,6 @@ header,main{position:relative;z-index:1}
 .lang button[aria-pressed=true]{background:var(--acc);color:#fff}
 </style>
 <div class="rails" aria-hidden="true"><div></div></div>
-<img class="bgsil" id="bgsil" alt="" aria-hidden="true">
 <header>
   <div class="banner" id="banner"><img src="banner.jpg" alt=""></div>
   <div class="wrap prof">
@@ -233,15 +234,8 @@ document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click
   LANG = b.dataset.l; try { localStorage.setItem("lang", LANG); } catch {}
   jazyk(); if (typeof show === "function") show();
 }));
-// obrázek na pozadí podle vybraného hráče ve sbírce
+// obrázek na pozadí sbírky podle vybraného hráče
 const POZADI = { "Martin Brodeur": "brodeur-maska.webp" };
-function pozadi(v){
-  const el = document.getElementById("bgsil");
-  const src = v==="sbirka" ? POZADI[filtr] : null;
-  if (!src){ el.classList.remove("on"); return; }
-  if (!el.getAttribute("src")) el.src = src;
-  el.classList.add("on");
-}
 const ALL = [];   // karty k zobrazení v lightboxu
 const src = k => k.foto ? esc(k.foto) : ph(k);
 const reg = k => { ALL.push(k); return ALL.length - 1; };
@@ -305,7 +299,7 @@ function sbirka(){
   return `<div class="sub" style="--n:${f.length}">${f.map(chip).join("")}</div>
     <p class="note">${esc(t().noteSbirka)}</p>
     ${filtr==="ostatni" ? `<input class="search" id="hledej" type="search" value="${esc(hledej)}" placeholder="${esc(t().searchPh)}" aria-label="${esc(t().searchPh)}" autocomplete="off">` : ""}
-    <div id="sbody">${telo(sbirkaList())}</div>`;
+    <div class="sbwrap">${POZADI[filtr] ? `<div class="bgwrap" aria-hidden="true"><img src="${POZADI[filtr]}" alt=""></div>` : ""}<div id="sbody">${telo(sbirkaList())}</div></div>`;
 }
 
 /* ---- Wishlist ---- */
@@ -339,7 +333,6 @@ function show(){
   document.querySelectorAll(".tab").forEach(t => t.setAttribute("aria-selected", t.dataset.v===v));
   $("#main").innerHTML = STAV==="nacitam" ? `<p class="empty">${esc(t().loading)}</p>`
     : STAV==="chyba" ? `<p class="empty">${esc(t().error)}</p>` : VIEWS[v]();
-  pozadi(v);
 }
 document.querySelectorAll(".tab").forEach(t => t.addEventListener("click", () => {
   if (location.hash === "#"+t.dataset.v) show(); else location.hash = t.dataset.v;
