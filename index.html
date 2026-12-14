@@ -235,7 +235,7 @@ document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click
   jazyk(); if (typeof show === "function") show();
 }));
 // obrázek na pozadí sbírky podle vybraného hráče
-const POZADI = { "Martin Brodeur": "brodeur-maska.webp" };
+const POZADI = { "Martin Brodeur": "brodeur-maska.webp", "Pavel Bure": "bure.webp" };
 const ALL = [];   // karty k zobrazení v lightboxu
 const src = k => k.foto ? esc(k.foto) : ph(k);
 const reg = k => { ALL.push(k); return ALL.length - 1; };
